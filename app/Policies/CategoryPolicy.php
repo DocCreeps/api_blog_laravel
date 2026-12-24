@@ -12,6 +12,11 @@ class CategoryPolicy
         return $user->role === UserRole::ADMIN;
     }
 
+    public function update(User $user): bool
+    {
+        return $user->role === UserRole::ADMIN;
+    }
+
     public function delete(User $user): bool
     {
         return $user->role === UserRole::ADMIN;

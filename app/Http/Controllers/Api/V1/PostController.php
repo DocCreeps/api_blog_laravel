@@ -38,9 +38,12 @@ class PostController extends Controller
             return response()->json(['message' => 'Article non trouvé.'], 404);
         }
 
-        if ($post->status->value !== 'published') {
-            Gate::authorize('view', $post);
+        if (! $post->isPublic()) {
+            Gate::forUser(request()->user('sanctum'))->authorize('view', $post);
         }
+
+        $post->timestamps = false;
+        $post->increment('views_count');
 
         return response()->json([
             'post' => new PostResource($post),

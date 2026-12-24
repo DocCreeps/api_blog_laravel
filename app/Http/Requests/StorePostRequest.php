@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\PostStatus;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Enum;
 
 class StorePostRequest extends FormRequest
@@ -18,11 +19,13 @@ class StorePostRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:255'],
             'content' => ['required', 'string'],
-            'category_id' => ['required', 'exists:categories,id'],
+            'category_id' => ['required', Rule::exists('categories', 'id')->withoutTrashed()],
             'status' => ['nullable', new Enum(PostStatus::class)],
             'image' => ['nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:2048'],
+            'excerpt' => ['nullable', 'string', 'max:500'],
+            'published_at' => ['nullable', 'date'],
             'tags' => ['nullable', 'array'],
-            'tags.*' => ['exists:tags,id'],
+            'tags.*' => [Rule::exists('tags', 'id')->withoutTrashed()],
         ];
     }
 }

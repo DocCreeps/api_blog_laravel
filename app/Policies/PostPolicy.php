@@ -10,7 +10,7 @@ class PostPolicy
 {
     public function view(?User $user, Post $post): bool
     {
-        if ($post->status->value === 'published') {
+        if ($post->isPublic()) {
             return true;
         }
 

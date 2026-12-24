@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCommentRequest;
 use App\Http\Resources\CommentResource;
 use App\Models\Comment;
+use App\Models\Post;
 use App\Repositories\Contracts\CommentRepositoryInterface;
 use App\Services\CommentService;
 use Illuminate\Http\JsonResponse;
@@ -22,6 +23,8 @@ class CommentController extends Controller
 
     public function index(int $postId): JsonResponse
     {
+        Gate::forUser(request()->user('sanctum'))->authorize('view', Post::findOrFail($postId));
+
         $comments = $this->commentRepository->getForPost($postId, 20);
 
         return CommentResource::collection($comments)->response();
@@ -48,9 +51,7 @@ class CommentController extends Controller
             'content' => ['required', 'string', 'max:1000'],
         ]);
 
-        $updatedComment = $this->commentRepository->update($comment, [
-            'content' => $request->input('content'),
-        ]);
+        $updatedComment = $this->commentService->updateComment($comment, $request->input('content'), $request->user());
 
         return response()->json([
             'message' => 'Commentaire mis à jour avec succès.',

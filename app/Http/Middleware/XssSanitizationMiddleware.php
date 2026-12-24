@@ -9,27 +9,24 @@ use Mews\Purifier\Facades\Purifier;
 
 class XssSanitizationMiddleware
 {
-    /**
-     * Liste des champs à NE PAS nettoyer (ex: les mots de passe)
-     */
     protected array $except = [
         'password',
         'password_confirmation',
+        'current_password',
+        'token',
     ];
 
     public function handle(Request $request, Closure $next): Response
     {
-        $input = $request->all();
+        $input = $request->input();
 
         array_walk_recursive($input, function (&$value, $key) {
-            // On évite de toucher aux mots de passe ou aux champs exclus
             if (in_array($key, $this->except, true)) {
                 return;
             }
 
             if (is_string($value)) {
-                // HTMLPurifier nettoie le XSS sans casser le texte brut ni le HTML safe
-                $value = Purifier::clean($value);
+                $value = Purifier::clean($value, ['AutoFormat.AutoParagraph' => false]);
             }
         });
 

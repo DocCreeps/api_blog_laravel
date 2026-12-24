@@ -19,6 +19,8 @@ class AuthService
             'role' => $data->role,
         ]);
 
+        event(new \Illuminate\Auth\Events\Registered($user));
+
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return [
@@ -35,6 +37,10 @@ class AuthService
             throw ValidationException::withMessages([
                 'email' => ['Les identifiants fournis sont incorrects.'],
             ]);
+        }
+
+        if ($user->banned_at) {
+            throw ValidationException::withMessages(['email' => ['Ce compte est suspendu.']]);
         }
 
         $token = $user->createToken('auth_token')->plainTextToken;

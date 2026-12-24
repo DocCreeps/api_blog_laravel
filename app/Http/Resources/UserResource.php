@@ -16,6 +16,8 @@ class UserResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'role' => $this->role->value,
+            'bio' => $this->bio,
+            'avatar_url' => $this->avatar_path ? asset('storage/'.$this->avatar_path) : null,
         ];
 
         if ($isAdmin || $isSelf) {

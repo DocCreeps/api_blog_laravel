@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Models\Comment;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\FollowService;
@@ -25,6 +26,13 @@ class FollowController extends Controller
             'liked' => $result['liked'],
             'likes_count' => $result['count'],
         ]);
+    }
+
+    public function likeComment(Request $request, Comment $comment): JsonResponse
+    {
+        $result = $this->followService->toggleLikeComment($request->user(), $comment);
+
+        return response()->json(['liked' => $result['liked'], 'likes_count' => $result['count']]);
     }
 
     public function followCategory(Request $request, Category $category): JsonResponse

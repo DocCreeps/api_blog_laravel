@@ -6,14 +6,16 @@
     "keywords": ["laravel", "framework"],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "^8.5",
         "dedoc/scramble": "^0.13.30",
         "laravel/framework": "^13.8",
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",
-        "mews/purifier": "^3.4"
+        "mews/purifier": "^3.4",
+        "nuwave/lighthouse": "^6.67"
     },
     "require-dev": {
+        "larastan/larastan": "^3.0",
         "fakerphp/faker": "^1.23",
         "knuckleswtf/scribe": "^5.11",
         "laravel/pail": "^1.2.5",

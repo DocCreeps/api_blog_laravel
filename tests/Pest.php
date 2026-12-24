@@ -1,5 +1,15 @@
 <?php
 
+function user(string $role = 'reader'): App\Models\User
+{
+    return App\Models\User::factory()->create(['role' => $role]);
+}
+
+function article(array $attributes = []): App\Models\Post
+{
+    return App\Models\Post::factory()->create($attributes);
+}
+
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 

@@ -9,7 +9,7 @@ use App\Models\Tag;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
+use App\Support\Slug;
 
 class TagController extends Controller
 {
@@ -27,7 +27,7 @@ class TagController extends Controller
 
         $tag = Tag::create([
             'name' => $request->input('name'),
-            'slug' => Str::slug($request->input('name')),
+            'slug' => Slug::unique(Tag::class, $request->input('name')),
         ]);
 
         return response()->json([
@@ -39,6 +39,22 @@ class TagController extends Controller
     public function show(Tag $tag): JsonResponse
     {
         return response()->json([
+            'tag' => new TagResource($tag),
+        ]);
+    }
+
+    public function update(Request $request, Tag $tag): JsonResponse
+    {
+        Gate::authorize('update', Tag::class);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255', 'unique:tags,name,'.$tag->id],
+        ]);
+
+        $tag->update([...$data, 'slug' => Slug::unique(Tag::class, $data['name'], $tag->id)]);
+
+        return response()->json([
+            'message' => 'Tag mis à jour.',
             'tag' => new TagResource($tag),
         ]);
     }

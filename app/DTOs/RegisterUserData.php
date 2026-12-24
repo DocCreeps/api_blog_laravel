@@ -19,7 +19,7 @@ readonly class RegisterUserData
             name: $data['name'],
             email: $data['email'],
             password: $data['password'],
-            role: isset($data['role']) ? UserRole::from($data['role']) : UserRole::READER
+            role: UserRole::READER
         );
     }
 }

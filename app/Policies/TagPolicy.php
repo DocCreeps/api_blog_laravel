@@ -12,6 +12,11 @@ class TagPolicy
         return $user->role === UserRole::ADMIN || $user->role === UserRole::WRITER;
     }
 
+    public function update(User $user): bool
+    {
+        return $user->role === UserRole::ADMIN;
+    }
+
     public function delete(User $user): bool
     {
         return $user->role === UserRole::ADMIN;

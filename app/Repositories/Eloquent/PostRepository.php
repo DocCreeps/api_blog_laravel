@@ -13,7 +13,7 @@ class PostRepository implements PostRepositoryInterface
     {
         $query = Post::query()
             ->with(['author', 'category', 'tags'])
-            ->where('status', PostStatus::PUBLISHED);
+            ->published();
 
         return $this->applyFiltersAndPaginate($query, $filters, $perPage);
     }
@@ -95,8 +95,8 @@ class PostRepository implements PostRepositoryInterface
             });
         }
 
-        $orderBy = $filters['order_by'] ?? 'created_at';
-        $direction = $filters['direction'] ?? 'desc';
+        $orderBy = in_array($filters['order_by'] ?? null, ['created_at', 'updated_at', 'title'], true) ? $filters['order_by'] : 'created_at';
+        $direction = ($filters['direction'] ?? null) === 'asc' ? 'asc' : 'desc';
         $query->orderBy($orderBy, $direction);
 
         return $query->paginate($perPage);

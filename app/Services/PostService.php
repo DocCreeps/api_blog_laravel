@@ -27,6 +27,8 @@ class PostService
             'status' => $data->status->value,
             'user_id' => $authorId,
             'category_id' => $data->category_id,
+            'excerpt' => $data->excerpt,
+            'published_at' => $data->published_at,
             'tags' => $data->tags,
         ]);
     }
@@ -38,6 +40,12 @@ class PostService
         if ($data->title !== null) {
             $updateData['title'] = $data->title;
             $updateData['slug'] = $this->generateUniqueSlug($data->title, $post->id);
+        }
+
+        foreach (['excerpt', 'published_at'] as $field) {
+            if ($data->$field !== null) {
+                $updateData[$field] = $data->$field;
+            }
         }
 
         if ($data->content !== null) {
@@ -68,10 +76,7 @@ class PostService
 
     public function deletePost(Post $post): bool
     {
-        if ($post->image_path) {
-            Storage::disk('public')->delete($post->image_path);
-        }
-
+        // Suppression logique : l'image est conservée pour permettre la restauration
         return $this->postRepository->delete($post);
     }
 
@@ -81,7 +86,7 @@ class PostService
         $originalSlug = $slug;
         $count = 1;
 
-        while (Post::where('slug', $slug)->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))->exists()) {
+        while (Post::withTrashed()->where('slug', $slug)->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))->exists()) {
             $slug = $originalSlug . '-' . $count;
             $count++;
         }

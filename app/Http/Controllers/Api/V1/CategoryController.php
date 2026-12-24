@@ -9,7 +9,7 @@ use App\Models\Category;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
+use App\Support\Slug;
 
 class CategoryController extends Controller
 {
@@ -27,7 +27,7 @@ class CategoryController extends Controller
 
         $category = Category::create([
             'name' => $request->input('name'),
-            'slug' => Str::slug($request->input('name')),
+            'slug' => Slug::unique(Category::class, $request->input('name')),
             'description' => $request->input('description'),
         ]);
 
@@ -40,6 +40,22 @@ class CategoryController extends Controller
     public function show(Category $category): JsonResponse
     {
         return response()->json([
+            'category' => new CategoryResource($category),
+        ]);
+    }
+
+    public function update(Request $request, Category $category): JsonResponse
+    {
+        Gate::authorize('update', Category::class);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255', 'unique:categories,name,'.$category->id], 'description' => ['sometimes', 'nullable', 'string'],
+        ]);
+
+        $category->update([...$data, 'slug' => Slug::unique(Category::class, $data['name'], $category->id)]);
+
+        return response()->json([
+            'message' => 'Catégorie mise à jour.',
             'category' => new CategoryResource($category),
         ]);
     }

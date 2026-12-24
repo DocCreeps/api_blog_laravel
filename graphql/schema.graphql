@@ -1,0 +1,125 @@
+scalar DateTime @scalar(class: "Nuwave\\Lighthouse\\Schema\\Types\\Scalars\\DateTime")
+
+type User {
+    id: ID!
+    name: String!
+    "Visible uniquement par soi-même ou un admin"
+    email: String @method(name: "visibleEmail")
+    bio: String
+    avatar_url: String @method(name: "avatarUrl")
+}
+
+type Category {
+    id: ID!
+    name: String!
+    slug: String!
+    description: String
+}
+
+type Tag {
+    id: ID!
+    name: String!
+    slug: String!
+}
+
+type Post {
+    id: ID!
+    title: String!
+    slug: String!
+    content: String!
+    excerpt: String
+    views_count: Int!
+    published_at: DateTime
+    status: PostStatus!
+    author: User! @belongsTo
+    category: Category! @belongsTo
+    tags: [Tag!]! @belongsToMany
+    comments(first: Int = 10): [Comment!]! @field(resolver: "App\\GraphQL\\Resolvers@comments") @complexity(resolver: "App\\GraphQL\\Resolvers@complexity")
+    likes_count: Int! @count(relation: "likes")
+    created_at: DateTime!
+}
+
+type Comment {
+    id: ID!
+    content: String!
+    status: String! @method(name: "statusValue")
+    user: User! @belongsTo
+    replies(first: Int = 10): [Comment!]! @field(resolver: "App\\GraphQL\\Resolvers@replies") @complexity(resolver: "App\\GraphQL\\Resolvers@complexity")
+    likes_count: Int! @count(relation: "likes")
+    created_at: DateTime!
+}
+
+type LikeResult {
+    liked: Boolean!
+    count: Int!
+}
+
+type Query {
+    "Articles publiés uniquement"
+    posts(category_id: ID, tag_id: ID, search: String): [Post!]!
+        @paginate(builder: "App\\GraphQL\\Resolvers@published", defaultCount: 10, maxCount: 50)
+    post(slug: String!): Post @field(resolver: "App\\GraphQL\\Resolvers@post")
+    categories: [Category!]! @all
+    tags: [Tag!]! @all
+    me: User @auth(guards: ["sanctum"])
+    bookmarks: [Post!]!
+        @guard(with: ["sanctum"])
+        @paginate(builder: "App\\GraphQL\\Community@bookmarks", defaultCount: 10, maxCount: 50)
+    notifications: [Notification!]!
+        @guard(with: ["sanctum"])
+        @paginate(builder: "App\\GraphQL\\Community@notifications", defaultCount: 10, maxCount: 50)
+    postRevisions(post_id: ID!): [PostRevision!]!
+        @guard(with: ["sanctum"])
+        @paginate(builder: "App\\GraphQL\\Community@revisions", defaultCount: 10, maxCount: 50)
+    reports: [Report!]!
+        @guard(with: ["sanctum"])
+        @paginate(builder: "App\\GraphQL\\Community@reports", defaultCount: 10, maxCount: 50)
+}
+
+type Mutation @guard(with: ["sanctum"]) {
+    createPost(title: String!, content: String!, category_id: ID!, status: PostStatus, tags: [ID!], excerpt: String, published_at: String): Post!
+    updatePost(id: ID!, title: String, content: String, category_id: ID, status: PostStatus, tags: [ID!], excerpt: String, published_at: String): Post!
+    deletePost(id: ID!): Boolean!
+    createComment(post_id: ID!, parent_id: ID, content: String!): Comment!
+    updateComment(id: ID!, content: String!): Comment!
+    deleteComment(id: ID!): Boolean!
+    togglePostLike(id: ID!): LikeResult!
+    toggleCommentLike(id: ID!): LikeResult!
+    updateProfile(name: String, bio: String): User! @field(resolver: "App\\GraphQL\\Community@updateProfile")
+    toggleBookmark(post_id: ID!): Boolean! @field(resolver: "App\\GraphQL\\Community@toggleBookmark")
+    readNotification(id: ID!): Boolean! @field(resolver: "App\\GraphQL\\Community@readNotification")
+    toggleFollowUser(id: ID!): Boolean! @field(resolver: "App\\GraphQL\\Community@followUser")
+    toggleFollowCategory(id: ID!): Boolean! @field(resolver: "App\\GraphQL\\Community@followCategory")
+    reportPost(id: ID!, reason: String!): Boolean! @field(resolver: "App\\GraphQL\\Community@reportPost")
+    reportComment(id: ID!, reason: String!): Boolean! @field(resolver: "App\\GraphQL\\Community@reportComment")
+    resolveReport(id: ID!): Boolean! @field(resolver: "App\\GraphQL\\Community@resolveReport")
+    approveComment(id: ID!): Comment! @field(resolver: "App\\GraphQL\\Community@approveComment")
+    rejectComment(id: ID!): Comment! @field(resolver: "App\\GraphQL\\Community@rejectComment")
+    banUser(id: ID!): Boolean! @field(resolver: "App\\GraphQL\\Community@banUser")
+    unbanUser(id: ID!): Boolean! @field(resolver: "App\\GraphQL\\Community@unbanUser")
+}
+
+type Notification {
+    id: ID!
+    kind: String! @field(resolver: "App\\GraphQL\\Community@notificationData")
+    title: String @field(resolver: "App\\GraphQL\\Community@notificationData")
+    post_id: ID @field(resolver: "App\\GraphQL\\Community@notificationData")
+    comment_id: ID @field(resolver: "App\\GraphQL\\Community@notificationData")
+    read_at: DateTime
+    created_at: DateTime!
+}
+
+type PostRevision {
+    id: ID!
+    title: String!
+    content: String!
+    created_at: DateTime!
+}
+
+type Report {
+    id: ID!
+    reportable_type: String!
+    reportable_id: ID!
+    reason: String!
+    created_at: DateTime!
+}

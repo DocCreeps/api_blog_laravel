@@ -11,7 +11,8 @@ class CommentRepository implements CommentRepositoryInterface
     public function getForPost(int $postId, int $perPage = 20): LengthAwarePaginator
     {
         return Comment::query()
-            ->with(['user', 'replies.user'])
+            ->approved()
+            ->with(['user', 'replies' => fn ($q) => $q->approved()->with('user')])
             ->where('post_id', $postId)
             ->whereNull('parent_id')
             ->orderBy('created_at', 'desc')

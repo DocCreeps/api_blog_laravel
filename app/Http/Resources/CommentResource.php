@@ -17,6 +17,7 @@ class CommentResource extends JsonResource
             'status' => $this->status->value,
             'user' => new UserResource($this->whenLoaded('user')),
             'replies' => CommentResource::collection($this->whenLoaded('replies')),
+            'likes_count' => $this->likes()->count(),
             'created_at' => $this->created_at,
         ];
     }
