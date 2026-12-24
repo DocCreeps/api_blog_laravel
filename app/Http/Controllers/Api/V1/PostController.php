@@ -56,7 +56,7 @@ class PostController extends Controller
 
         $imagePath = null;
         if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->store('posts', 'public');
+            $imagePath = \App\Support\Image::store($request->file('image'), 'posts', 1600);
         }
 
         $dto = CreatePostData::fromArray($request->validated(), $imagePath);
@@ -74,7 +74,7 @@ class PostController extends Controller
 
         $imagePath = null;
         if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->store('posts', 'public');
+            $imagePath = \App\Support\Image::store($request->file('image'), 'posts', 1600);
         }
 
         $dto = UpdatePostData::fromArray($request->validated(), $imagePath);

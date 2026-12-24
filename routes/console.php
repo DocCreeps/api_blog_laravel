@@ -14,3 +14,4 @@ Artisan::command('posts:notify', function () {
 
 \Illuminate\Support\Facades\Schedule::command('posts:notify')->everyMinute();
 \Illuminate\Support\Facades\Schedule::command('sanctum:prune-expired --hours=24')->daily();
+\Illuminate\Support\Facades\Schedule::command('app:backup')->dailyAt('03:00');

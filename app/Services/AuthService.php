@@ -43,6 +43,10 @@ class AuthService
             throw ValidationException::withMessages(['email' => ['Ce compte est suspendu.']]);
         }
 
+        if ($user->hasTwoFactor()) {
+            app(TwoFactor::class)->assertValid($user, request()->string('code')->toString());
+        }
+
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return [

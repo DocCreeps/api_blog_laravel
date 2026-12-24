@@ -44,6 +44,10 @@ class AppServiceProvider extends ServiceProvider
         ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim(config('app.frontend_url'), '/')
             .'/reset-password?'.http_build_query(['token' => $token, 'email' => $user->email]));
 
+        \Dedoc\Scramble\Scramble::afterOpenApiGenerated(function (\Dedoc\Scramble\Support\Generator\OpenApi $openApi) {
+            $openApi->secure(\Dedoc\Scramble\Support\Generator\SecurityScheme::http('bearer'));
+        });
+
         if ($this->app->isProduction()) {
             URL::forceScheme('https');
         }

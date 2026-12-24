@@ -49,10 +49,8 @@ test('les routes privees exigent une authentification', function (string $method
 ]);
 
 test('mise a jour du profil avec avatar', function () {
-    $f = UploadedFile::fake()->create('a.png', 10, 'image/png');
-    dump(PHP_VERSION, $f->getError(), $f->isValid(), $f->getPathname());
     Storage::fake('public');
-    $this->actingAs(user())->put('/api/v1/auth/me', ['bio' => 'Dev', 'avatar' => UploadedFile::fake()->create('a.png', 10, 'image/png')], ['Accept' => 'application/json'])
+    $this->actingAs(user())->put('/api/v1/auth/me', ['bio' => 'Dev', 'avatar' => UploadedFile::fake()->image('a.png')], ['Accept' => 'application/json'])
         ->assertOk()->assertJsonPath('user.bio', 'Dev');
 });
 

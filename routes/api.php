@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AccountController;
+use App\Http\Controllers\Api\V1\AdminUserController;
+use App\Http\Controllers\Api\V1\TrashController;
+use App\Http\Controllers\Api\V1\TwoFactorController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CommentController;
@@ -17,6 +20,8 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/reset-password', [AccountController::class, 'resetPassword'])->middleware('throttle:6,1');
     Route::get('/auth/email/verify/{id}/{hash}', [AccountController::class, 'verifyEmail'])
         ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::get('/auth/email/change/{id}/{hash}', [AccountController::class, 'confirmEmailChange'])
+        ->middleware(['signed', 'throttle:6,1'])->name('email.change.confirm');
     Route::post('/auth/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
     Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
 
@@ -35,6 +40,15 @@ Route::prefix('v1')->group(function () {
         Route::put('/auth/password', [AccountController::class, 'changePassword'])->middleware('throttle:6,1');
         Route::get('/auth/me/export', [AccountController::class, 'export'])->middleware('throttle:3,1');
         Route::delete('/auth/me', [AccountController::class, 'destroy'])->middleware('throttle:6,1');
+        Route::post('/auth/email/change', [AccountController::class, 'requestEmailChange'])->middleware('throttle:3,1');
+        Route::post('/auth/2fa/setup', [TwoFactorController::class, 'setup'])->middleware('throttle:6,1');
+        Route::post('/auth/2fa/confirm', [TwoFactorController::class, 'confirm'])->middleware('throttle:6,1');
+        Route::delete('/auth/2fa', [TwoFactorController::class, 'disable'])->middleware('throttle:6,1');
+        Route::get('/admin/users', [AdminUserController::class, 'index']);
+        Route::put('/admin/users/{user}/role', [AdminUserController::class, 'updateRole']);
+        Route::get('/trash/{type}', [TrashController::class, 'index'])->whereIn('type', ['posts', 'comments', 'categories', 'tags']);
+        Route::post('/trash/{type}/{id}/restore', [TrashController::class, 'restore'])
+            ->whereIn('type', ['posts', 'comments', 'categories', 'tags'])->whereNumber('id');
         Route::get('/admin/logs', [AccountController::class, 'adminLogs']);
         Route::put('/auth/me', [ReaderController::class, 'updateProfile']);
         Route::get('/bookmarks', [ReaderController::class, 'bookmarks']);

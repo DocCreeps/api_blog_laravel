@@ -15,6 +15,8 @@ return [
     |
     */
 
+    'admin_2fa_required' => env('ADMIN_2FA_REQUIRED', env('APP_ENV') === 'production'),
+
     'defaults' => [
         'guard' => env('AUTH_GUARD', 'web'),
         'passwords' => env('AUTH_PASSWORD_BROKER', 'users'),
