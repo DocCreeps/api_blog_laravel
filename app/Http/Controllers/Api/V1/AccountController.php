@@ -7,6 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Models\AdminLog;
 use App\Models\Report;
 use App\Models\User;
+use App\Notifications\EmailChange;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -121,6 +124,10 @@ class AccountController extends Controller
                 'avatar_path' => null,
                 'email_verified_at' => null,
                 'banned_at' => now(),
+                'pending_email' => null,
+                'two_factor_secret' => null,
+                'two_factor_recovery_codes' => null,
+                'two_factor_confirmed_at' => null,
             ])->saveQuietly();
         });
 
@@ -132,5 +139,36 @@ class AccountController extends Controller
         abort_unless($request->user()->role === UserRole::ADMIN, 403);
 
         return response()->json(AdminLog::latest('id')->paginate(50));
+    }
+
+    public function requestEmailChange(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'current_password:sanctum'],
+        ]);
+
+        $user = $request->user();
+        $user->forceFill(['pending_email' => $data['email']])->save();
+
+        $url = URL::temporarySignedRoute('email.change.confirm', now()->addHour(),
+            ['id' => $user->id, 'hash' => sha1($data['email'])]);
+
+        Notification::route('mail', $data['email'])->notify(new EmailChange($url));
+        $user->notify(new EmailChange(null));
+
+        return response()->json(['message' => 'Confirmez via le lien envoyé à la nouvelle adresse.']);
+    }
+
+    public function confirmEmailChange(string $id, string $hash): JsonResponse
+    {
+        $user = User::findOrFail($id);
+        abort_unless($user->pending_email && hash_equals(sha1($user->pending_email), $hash), 403);
+        abort_if(User::where('email', $user->pending_email)->exists(), 422, 'Adresse déjà utilisée.');
+
+        DB::table('password_reset_tokens')->where('email', $user->email)->delete();
+        $user->forceFill(['email' => $user->pending_email, 'pending_email' => null, 'email_verified_at' => now()])->save();
+
+        return response()->json(['message' => 'Adresse modifiée.']);
     }
 }

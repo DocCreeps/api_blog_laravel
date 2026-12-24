@@ -10,11 +10,13 @@
 - Commentaires avec réponses, likes et modération
 - Favoris, suivi d’auteurs et de catégories, notifications
 - Comptes : vérification d’email, mot de passe oublié, profil, export, suppression
-- Administration : signalements, suspension de comptes, journal des actions
+- Administration : utilisateurs et rôles, signalements, suspension, corbeille, journal des actions
+- Sécurité : double authentification des admins, changement d’email confirmé, images nettoyées
+- Exploitation : files d’attente, sauvegardes, script de déploiement, documentation OpenAPI
 
 ## 📦 Prérequis
 
-PHP 8.3 ou plus, Composer et une base de données (SQLite, MySQL ou PostgreSQL).
+PHP 8.5 ou plus avec l’extension `gd` (`exif` et `zip` recommandées), Composer et une base de données (SQLite, MySQL ou PostgreSQL).
 
 ## 🛠 Installation
 
@@ -27,7 +29,13 @@ php artisan storage:link
 php artisan serve
 ```
 
-Tâche cron (articles programmés, purge des tokens) :
+Dans un second terminal, pour envoyer les emails et les notifications :
+
+```bash
+php artisan queue:work
+```
+
+Tâche cron (articles programmés, purge des tokens, sauvegardes) :
 
 ```cron
 * * * * * cd /chemin/du/projet && php artisan schedule:run >> /dev/null 2>&1
@@ -41,6 +49,9 @@ Tâche cron (articles programmés, purge des tokens) :
 | `CORS_ALLOWED_ORIGINS` | Origines autorisées, séparées par des virgules |
 | `SANCTUM_EXPIRATION` | Durée des tokens en minutes (10080 = 7 jours) |
 | `MAIL_MAILER` | Envoi des emails |
+| `QUEUE_CONNECTION` | File d’attente (`database`) |
+| `ADMIN_2FA_REQUIRED` | Double authentification obligatoire (activée par défaut en production) |
+| `LOG_STACK`, `LOG_SLACK_WEBHOOK_URL` | Alertes d’erreurs sur Slack (optionnel) |
 
 ## 🔐 Rôles
 
@@ -50,13 +61,23 @@ Tâche cron (articles programmés, purge des tokens) :
 | Écrire des articles | non | les siens | tous |
 | Créer des tags | non | oui | oui |
 | Gérer les catégories, modifier les tags | non | non | oui |
-| Modérer, suspendre | non | non | oui |
+| Modérer, suspendre, gérer les rôles | non | non | oui |
+| Restaurer depuis la corbeille | non | ses articles | tout |
 
 L’inscription crée toujours un lecteur. Pour promouvoir un compte, utiliser `php artisan tinker`.
 
 Sans email vérifié, un compte peut seulement lire et gérer son compte.
 
 Mot de passe : 12 caractères minimum, avec majuscule, minuscule, chiffre et caractère spécial.
+
+## 🔑 Double authentification (admins)
+
+1. `POST /api/v1/auth/2fa/setup` avec `password` : renvoie le secret et l’URL `otpauth://`.
+2. L’ajouter dans une application d’authentification (générer un QR code à partir de l’URL si besoin).
+3. `POST /api/v1/auth/2fa/confirm` avec `code` : renvoie les codes de secours, **à conserver**.
+
+La connexion demande ensuite un champ `code` (code de l’application ou code de secours).
+Quand elle est obligatoire, un admin qui ne l’a pas activée n’a accès qu’aux routes `/auth`.
 
 ## 🔌 API REST
 
@@ -66,6 +87,11 @@ Préfixe : `/api/v1`. 🔒 = token requis.
 
 | Méthode | Endpoint | Accès |
 |---|---|---|
+| `GET` | `/auth/email/change/{id}/{hash}` | public (lien signé) |
+| `POST` | `/auth/email/change` | 🔒 |
+| `POST` | `/auth/2fa/setup` | 🔒 |
+| `POST` | `/auth/2fa/confirm` | 🔒 |
+| `DELETE` | `/auth/2fa` | 🔒 |
 | `POST` | `/auth/forgot-password` | public |
 | `POST` | `/auth/reset-password` | public |
 | `GET` | `/auth/email/verify/{id}/{hash}` | public |
@@ -136,11 +162,26 @@ Préfixe : `/api/v1`. 🔒 = token requis.
 
 | Méthode | Endpoint | Accès |
 |---|---|---|
+| `GET` | `/admin/users` | 🔒 |
+| `PUT` | `/admin/users/{user}/role` | 🔒 |
+| `GET` | `/trash/{type}` | 🔒 |
+| `POST` | `/trash/{type}/{id}/restore` | 🔒 |
 | `GET` | `/admin/logs` | 🔒 |
 | `GET` | `/reports` | 🔒 |
 | `POST` | `/reports/{report}/resolve` | 🔒 |
 | `POST` | `/users/{user}/ban` | 🔒 |
 | `POST` | `/users/{user}/unban` | 🔒 |
+
+---
+
+`{type}` vaut `posts`, `comments`, `categories` ou `tags`.
+
+## 📖 Documentation OpenAPI (Scramble)
+
+- Interface : `/docs/api`
+- Fichier : `/docs/api.json`, ou `php artisan scramble:export`
+
+Accessible en local, fermée par défaut en production. GraphQL est décrit dans `graphql/schema.graphql`.
 
 ---
 
@@ -205,8 +246,18 @@ php artisan test
 composer audit
 ```
 
+## 💾 Sauvegardes
+
+```bash
+php artisan app:backup --keep=14
+```
+
+La base et les fichiers publics sont enregistrés dans `storage/backups` (`mysqldump` ou `pg_dump` requis hors SQLite). Copier ces fichiers hors du serveur.
+
 ## 🛡 Mise en production
 
 - `APP_ENV=production`, `APP_DEBUG=false`, HTTPS
 - Sauvegarder régulièrement la base et `storage/app/public`
 - Après un changement de schéma GraphQL : `php artisan lighthouse:clear-cache`
+- Garder `php artisan queue:work` actif avec Supervisor ou systemd
+- Déployer avec `./deploy.sh` (Linux) : en cas d’échec, le site reste en maintenance

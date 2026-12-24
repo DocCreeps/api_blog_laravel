@@ -37,6 +37,10 @@ class GraphQLGuard
 
         $user = $request->user('sanctum');
 
+        if ($user?->needsTwoFactorSetup()) {
+            return response()->json(['errors' => [['message' => 'Activez la double authentification.']]], 403);
+        }
+
         foreach ($document->definitions as $definition) {
             if (! $definition instanceof OperationDefinitionNode) {
                 continue;

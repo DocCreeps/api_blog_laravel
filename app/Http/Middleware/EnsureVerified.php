@@ -15,6 +15,9 @@ class EnsureVerified
 
         abort_unless($allowed || $request->user()?->hasVerifiedEmail(), 403, 'Email non vérifié.');
 
+        abort_if(! $request->is('api/v1/auth/*') && $request->user()?->needsTwoFactorSetup(), 403,
+            'Activez la double authentification.');
+
         return $next($request);
     }
 }

@@ -80,12 +80,11 @@ test('favoris', function () {
 });
 
 test('creation avec image', function () {
-    $this->withoutMiddleware(\App\Http\Middleware\XssSanitizationMiddleware::class);
     Storage::fake('public');
     $this->actingAs(user('writer'))->post('/api/v1/posts', [
         'title' => 'Image',
         'content' => 'Texte',
         'category_id' => Category::factory()->create()->id,
-        'image' => UploadedFile::fake()->create('a.png', 10, 'image/png'),
+        'image' => UploadedFile::fake()->image('a.png'),
     ], ['Accept' => 'application/json'])->assertCreated();
 });

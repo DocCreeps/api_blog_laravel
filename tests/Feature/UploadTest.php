@@ -22,12 +22,12 @@ function postForm(array $extra = []): array
 
 test('image d article : creation puis remplacement', function () {
     $this->actingAs(user('writer'));
-    $id = $this->post('/api/v1/posts', postForm(['image' => fakeFile()]), ['Accept' => 'application/json'])
+    $id = $this->post('/api/v1/posts', postForm(['image' => UploadedFile::fake()->image('a.png')]), ['Accept' => 'application/json'])
         ->assertCreated()->json('post.id');
     $first = Post::find($id)->image_path;
     Storage::disk('public')->assertExists($first);
 
-    $this->post("/api/v1/posts/{$id}", ['_method' => 'PUT', 'image' => fakeFile('b.png')], ['Accept' => 'application/json'])->assertOk();
+    $this->post("/api/v1/posts/{$id}", ['_method' => 'PUT', 'image' => UploadedFile::fake()->image('b.png')], ['Accept' => 'application/json'])->assertOk();
     Storage::disk('public')->assertMissing($first);
     Storage::disk('public')->assertExists(Post::find($id)->image_path);
 });
