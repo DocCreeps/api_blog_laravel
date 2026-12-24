@@ -14,7 +14,7 @@
 
 ## 📦 Prérequis
 
-PHP 8.3 ou plus, Composer et une base de données (SQLite, MySQL ou PostgreSQL).
+PHP 8.5 ou plus, Composer et une base de données (SQLite, MySQL ou PostgreSQL).
 
 ## 🛠 Installation
 
